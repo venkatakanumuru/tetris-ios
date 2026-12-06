@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    name: Build (macOS runner, simulator, no signing)
+    name: Build and test in simulator (macOS runner, no signing)
     runs-on: macos-latest
     steps:
       - name: Check out
@@ -24,6 +24,30 @@ jobs:
             -configuration Debug \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build
+
+      - name: Boot simulator, launch app, screenshot
+        run: |
+          set -e
+          APP_PATH=$(find DerivedData/Build/Products -name "TetrisApp.app" -type d | head -n 1)
+          echo "App: $APP_PATH"
+          test -n "$APP_PATH"
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone" | head -n 1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "Simulator UDID: $UDID"
+          test -n "$UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP_PATH"
+          xcrun simctl launch "$UDID" com.example.tetrisapp
+          sleep 5
+          xcrun simctl io "$UDID" screenshot simulator-screenshot.png
+          ls -lh simulator-screenshot.png
+
+      - name: Upload simulator screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-screenshot
+          path: simulator-screenshot.png
