@@ -29,6 +29,11 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             build
 
+      - name: Edge case tests
+        run: |
+          swiftc -parse-as-library TetrisApp/TetrisGame.swift TetrisApp/SoundManager.swift Tests/EdgeCaseTests.swift -o /tmp/edge-tests
+          /tmp/edge-tests
+
       - name: Boot simulator, launch app, screenshot
         run: |
           set -e
